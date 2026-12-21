@@ -25,6 +25,8 @@ import type {
   LoginCredentials,
   LoginResponse,
   CreateUserInput,
+  RecentCollectionsParams,
+  RecentCollectionsResponse,
 } from '@/types/api'
 
 // Channel endpoints
@@ -92,6 +94,9 @@ export interface DateRangeParams {
 }
 
 export const metricsApi = {
+  getRecentCollections: (params: RecentCollectionsParams) =>
+    api.get<RecentCollectionsResponse>('/channels/metrics/recent', { params }),
+
   getRawMetrics: (channelId: string) =>
     api.get<{ page_url: string; theme: string; metrics: Metric[] }>(`/channels/metrics/${channelId}`),
 

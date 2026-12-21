@@ -8,6 +8,7 @@ import {
 import { DashboardPage } from '@/pages/dashboard'
 import { ChannelsPage } from '@/pages/channels'
 import { ChannelDetailsPage } from '@/pages/channel-details'
+import { CollectionsPage } from '@/pages/collections'
 import { MetricsPage } from '@/pages/metrics'
 import { ComparePage } from '@/pages/compare'
 import { ThemesPage } from '@/pages/themes'
@@ -63,6 +64,18 @@ const channelDetailsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/channels/$channelId',
   component: ChannelDetailsPage,
+  beforeLoad: () => {
+    if (!isAuthenticated()) {
+      throw redirect({ to: '/login' })
+    }
+  },
+})
+
+// Recent collections route (protected); filters live in the search params
+const collectionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/collections',
+  component: CollectionsPage,
   beforeLoad: () => {
     if (!isAuthenticated()) {
       throw redirect({ to: '/login' })
@@ -184,6 +197,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   channelsRoute,
   channelDetailsRoute,
+  collectionsRoute,
   pagesRoute,
   metricsRoute,
   compareRoute,
