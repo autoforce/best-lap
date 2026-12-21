@@ -378,3 +378,53 @@ export interface GroupDiagnosis {
   }
   recommendations: Recommendation[]
 }
+
+// Recent collections (GET /channels/metrics/recent)
+export type RecentCollectionsOrder = 'asc' | 'desc'
+
+export interface RecentCollectionsParams {
+  hours?: number
+  theme?: string
+  /** A provider id, or "none" for channels without a provider */
+  provider_id?: string
+  q?: string
+  order?: RecentCollectionsOrder
+  limit?: number
+  offset?: number
+  /** End of the window (ISO); later pages reuse the first page's end */
+  until?: string
+}
+
+export interface RecentCollection {
+  collected_at: string
+  score: number | null
+  seo: number | null
+  lcp: number | null
+  fcp: number | null
+  tbt: number | null
+  cls: number | null
+  si: number | null
+  page_id: string
+  page_name: string
+  page_path: string
+  channel_id: string
+  channel_name: string
+  channel_domain: string
+  channel_link: string
+  theme: string
+  provider_id: string | null
+  provider_name: string | null
+}
+
+export interface RecentCollectionsResponse {
+  window: { start: string; end: string; hours: number }
+  summary: {
+    collections: number
+    channels_collected: number
+    channels_active: number
+    avg_score: number | null
+  }
+  per_hour: Array<{ hour: string; collections: number }>
+  total: number
+  items: RecentCollection[]
+}

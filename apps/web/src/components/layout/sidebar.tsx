@@ -7,6 +7,7 @@ import {
   Box,
   Users,
   BookOpen,
+  History,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Logo } from '@/components/brand/logo'
@@ -21,6 +22,11 @@ const navigation = [
     name: 'Canais',
     href: '/channels',
     icon: Radio,
+  },
+  {
+    name: 'Últimas coletas',
+    href: '/collections',
+    icon: History,
   },
   {
     name: 'Comparação',

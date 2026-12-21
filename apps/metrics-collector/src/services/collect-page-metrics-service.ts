@@ -7,9 +7,11 @@ import {
   extractFieldData,
   extractLighthouseFindings,
   extractPageSnapshot,
+  isPermanentPsiFailure,
   localDay,
 } from '@best-lap/core';
 import { env } from '@best-lap/env';
+import { UnrecoverableError } from '@best-lap/infra';
 import { setUpQuery } from '../utils/set-up-query';
 import { adaptLighthouseResultToMetricPattern } from '../utils/adapt-lighthouse-report-to-metric-pattern';
 
@@ -28,6 +30,8 @@ export class CollectPageMetricsService {
   /**
    * Runs PageSpeed Insights for one page and stores the metrics and the Lighthouse findings.
    * Throws on any failure so the queue retries the job and records it as failed.
+   * A page that is gone (404, unknown domain, broken certificate) throws UnrecoverableError instead:
+   * every attempt would fail the same way, so the job fails at once and keeps the quota for live pages.
    */
   async execute({ pageUrl, pageId }: CollectPageMetricsServiceParams) {
     const url = setUpQuery(pageUrl)
@@ -42,7 +46,9 @@ export class CollectPageMetricsService {
 
     if (!response.ok) {
       const body = await response.text().catch(() => '')
-      throw new Error(`PageSpeed Insights returned ${response.status} for ${pageUrl}: ${body.slice(0, 500)}`)
+      const message = `PageSpeed Insights returned ${response.status} for ${pageUrl}: ${body.slice(0, 500)}`
+      if (isPermanentPsiFailure(response.status, body)) throw new UnrecoverableError(`[permanent] ${message}`)
+      throw new Error(message)
     }
 
     const responseData = await response.json() as PerformanceResult

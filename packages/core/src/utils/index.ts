@@ -7,3 +7,4 @@ export * from './extract-lighthouse-insights';
 export * from './aggregate-opportunities';
 export * from './extract-page-snapshot';
 export * from './page-diagnosis';
+export * from './psi-error';
