@@ -21,9 +21,9 @@ import { RatingBadge } from '@/components/metrics/rating-badge'
 import { DeltaBadge } from '@/components/metrics/delta-badge'
 import { MetricInfo } from '@/components/metrics/metric-info'
 import { useChannels } from '@/hooks/use-channels'
-import { useAllChannelsMetricsGrouped } from '@/hooks/use-metrics'
+import { useMetricsSeries } from '@/hooks/use-metrics'
 import { usePeriodSearch, useSearchState } from '@/hooks/use-search-state'
-import { aggregateByGroup } from '@/lib/aggregate'
+import { seriesByGroup } from '@/lib/aggregate'
 import { METRICS, computeDelta, formatMetric, rateMetric, summarize, type MetricKey } from '@/lib/metrics'
 import { describePeriod, previousPeriodLabel } from '@/lib/period'
 
@@ -39,16 +39,11 @@ export function ThemesPage() {
   const compared = useMemo(() => (search.compare ? search.compare.split(',').filter(Boolean) : []), [search.compare])
 
   const { data: channels = [], isLoading: isLoadingChannels } = useChannels()
-  const grouped = useAllChannelsMetricsGrouped(period)
-
-  const themeOf = useMemo(() => {
-    const map = new Map(channels.map((c) => [c.id, c.theme]))
-    return (channelId: string) => map.get(channelId)
-  }, [channels])
+  const grouped = useMetricsSeries('theme', period)
 
   const rows = useMemo(() => {
-    const current = aggregateByGroup(grouped.data?.current ?? [], themeOf)
-    const previous = aggregateByGroup(grouped.data?.previous ?? [], themeOf)
+    const current = seriesByGroup(grouped.data?.current ?? [])
+    const previous = seriesByGroup(grouped.data?.previous ?? [])
     const themes = Array.from(new Set(channels.map((c) => c.theme).filter(Boolean)))
 
     return themes.map((theme) => {
@@ -62,7 +57,7 @@ export function ThemesPage() {
         previous: summarize(previous.get(theme) ?? []),
       }
     })
-  }, [grouped.data, themeOf, channels])
+  }, [grouped.data, channels])
 
   // Worst first for the chosen metric, themes without data at the end
   const sortedRows = useMemo(() => {

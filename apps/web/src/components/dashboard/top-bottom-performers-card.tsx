@@ -2,44 +2,42 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Trophy, AlertCircle } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
-import { useChannelRankings, type ChannelPerformance } from '@/hooks/use-channel-rankings'
-import type { ChannelMetricGrouped } from '@/types/api'
+import type { ChannelRanking, RankedChannel } from '@/types/api'
 import { rateMetric } from '@/lib/metrics'
 import { RatingBadge } from '@/components/metrics/rating-badge'
 
 interface TopBottomPerformersCardProps {
-  rows: ChannelMetricGrouped[]
-  channelIds?: Set<string>
+  ranking: ChannelRanking | undefined
   periodLabel: string
   isLoading?: boolean
 }
 
-function PerformerItem({ rank, performer }: { rank: number; performer: ChannelPerformance }) {
-  const diff = Math.round(performer.diffFromAverage)
+function PerformerItem({ rank, performer }: { rank: number; performer: RankedChannel }) {
+  const diff = Math.round(performer.diff_from_average)
 
   return (
     <Link
       to="/channels/$channelId"
-      params={{ channelId: performer.channelId }}
+      params={{ channelId: performer.channel_id }}
       className="flex items-center justify-between gap-3 rounded-md px-2 py-3 hover:bg-accent"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <span className="w-4 text-sm font-medium text-muted-foreground tabular-nums">{rank}</span>
         <div className="min-w-0">
-          <p className="truncate font-medium">{performer.channelName}</p>
+          <p className="truncate font-medium">{performer.channel_name}</p>
           <p className="text-xs text-muted-foreground tabular-nums">
             {diff === 0 ? 'Na média' : `${diff > 0 ? '+' : '−'}${Math.abs(diff)} pts da média`}
           </p>
         </div>
       </div>
-      <RatingBadge rating={rateMetric('score', performer.avgScore)} className="text-sm">
-        {Math.round(performer.avgScore)}
+      <RatingBadge rating={rateMetric('score', performer.avg_score)} className="text-sm">
+        {Math.round(performer.avg_score)}
       </RatingBadge>
     </Link>
   )
 }
 
-function PerformersList({ performers, type }: { performers: ChannelPerformance[]; type: 'top' | 'bottom' }) {
+function PerformersList({ performers, type }: { performers: RankedChannel[]; type: 'top' | 'bottom' }) {
   if (performers.length === 0) return null
   const Icon = type === 'top' ? Trophy : AlertCircle
 
@@ -51,15 +49,16 @@ function PerformersList({ performers, type }: { performers: ChannelPerformance[]
       </div>
       <div className="divide-y">
         {performers.map((performer, index) => (
-          <PerformerItem key={performer.channelId} rank={index + 1} performer={performer} />
+          <PerformerItem key={performer.channel_id} rank={index + 1} performer={performer} />
         ))}
       </div>
     </div>
   )
 }
 
-export function TopBottomPerformersCard({ rows, channelIds, periodLabel, isLoading }: TopBottomPerformersCardProps) {
-  const { topPerformers, bottomPerformers } = useChannelRankings(rows, channelIds)
+export function TopBottomPerformersCard({ ranking, periodLabel, isLoading }: TopBottomPerformersCardProps) {
+  const topPerformers = ranking?.top ?? []
+  const bottomPerformers = ranking?.bottom ?? []
   const hasData = topPerformers.length > 0
 
   return (

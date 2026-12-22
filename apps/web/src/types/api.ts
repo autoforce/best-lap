@@ -114,18 +114,34 @@ export interface AverageMetric {
   avg_cls: number
 }
 
-export interface ChannelMetricGrouped {
+/** Recent performance of the home page of one active channel, aggregated by the API */
+export interface ChannelSnapshot {
+  channel_id: string
+  score: number | null
+  lcp: number | null
+  cls: number | null
+  previous_score: number | null
+  trend: number[]
+}
+
+/** One point of the series of a channel, theme or provider ("all" for every active channel) */
+export interface MetricsSeriesPoint extends AverageMetric {
+  group_id: string
+}
+
+export type MetricsSeriesGroup = 'channel' | 'theme' | 'provider' | 'all'
+
+export interface RankedChannel {
   channel_id: string
   channel_name: string
-  period_start: string
   avg_score: number
-  avg_seo: number
-  avg_response_time: number | string
-  avg_fcp: number
-  avg_si: number
-  avg_lcp: number
-  avg_tbt: number
-  avg_cls: number
+  diff_from_average: number
+}
+
+export interface ChannelRanking {
+  top: RankedChannel[]
+  bottom: RankedChannel[]
+  overall_average: number | null
 }
 
 export type Period = 'hourly' | 'daily' | 'weekly'

@@ -14,6 +14,18 @@ interface GetAllChannelsMetricsGroupedUseCaseRequest {
   filterPeriodOptions: GetMetricsGroupedByChannelParams
 }
 
+/** Rows of one response the API can hold in memory with room to spare (about 8 MB of JSON) */
+export const GROUPED_METRICS_MAX_ROWS = 20_000
+
+export class TooManyMetricsRows extends Error {
+  constructor() {
+    super(
+      `The range has more than ${GROUPED_METRICS_MAX_ROWS} rows. Use a shorter range, or /channels/metrics/snapshots, /series or /ranking.`
+    )
+    this.name = 'TooManyMetricsRows'
+  }
+}
+
 export interface ChannelMetricsGrouped {
   channel_id: string
   channel_name: string
@@ -63,11 +75,15 @@ export class GetAllChannelsMetricsGroupedUseCase {
         AND p.path = '/'
         AND c.active = true
       GROUP BY c.id, c.name, ${source.periodStart}
-      ORDER BY c.id, period_start;
+      ORDER BY c.id, period_start
+      LIMIT ${GROUPED_METRICS_MAX_ROWS + 1};
       `,
       [parsedStartDate, parsedEndDate]
     );
 
-    return results as ChannelMetricsGrouped[];
+    const rows = results as ChannelMetricsGrouped[];
+    if (rows.length > GROUPED_METRICS_MAX_ROWS) throw new TooManyMetricsRows();
+
+    return rows;
   }
 }

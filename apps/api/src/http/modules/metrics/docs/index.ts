@@ -7,3 +7,4 @@ export * from './list-all-channels-metrics-grouped.docs';
 export * from './trigger-collection.docs';
 export * from './collection-status.docs';
 export * from './recent-collections.docs';
+export * from './aggregated-metrics.docs';

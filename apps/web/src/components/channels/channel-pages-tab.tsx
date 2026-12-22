@@ -28,7 +28,7 @@ import { useToast } from '@/hooks/use-toast'
 import type { Page, Channel } from '@/types/api'
 import { TriggerCollectionDialog } from '@/components/trigger-collection-dialog'
 import { useChannelPagesMetrics, useTriggerCollectionPage } from '@/hooks/use-metrics'
-import { buildChannelSnapshots } from '@/lib/channel-performance'
+import { buildPageSnapshots } from '@/lib/channel-performance'
 import { formatMetric, rateMetric } from '@/lib/metrics'
 import { RatingBadge } from '@/components/metrics/rating-badge'
 import { DeltaBadge } from '@/components/metrics/delta-badge'
@@ -54,14 +54,7 @@ export function ChannelPagesTab({ channel }: ChannelPagesTabProps) {
     useTriggerCollectionPage()
   const pagesMetrics = useChannelPagesMetrics(channel.id, LIST_PERIOD)
 
-  // Same snapshot as the channel list, keyed by page instead of channel
-  const snapshots = useMemo(
-    () =>
-      buildChannelSnapshots(
-        (pagesMetrics.data?.all ?? []).map((row) => ({ ...row, channel_id: row.page_id, channel_name: row.page_name }))
-      ),
-    [pagesMetrics.data]
-  )
+  const snapshots = useMemo(() => buildPageSnapshots(pagesMetrics.data?.all ?? []), [pagesMetrics.data])
 
   const handleCreate = () => {
     setSelectedPage(null)

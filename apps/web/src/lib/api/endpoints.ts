@@ -11,7 +11,10 @@ import type {
   UpdatePageInput,
   Metric,
   AverageMetric,
-  ChannelMetricGrouped,
+  ChannelRanking,
+  ChannelSnapshot,
+  MetricsSeriesGroup,
+  MetricsSeriesPoint,
   CollectionStatus,
   AttentionItem,
   CommonOpportunity,
@@ -112,11 +115,14 @@ export const metricsApi = {
       { params }
     ),
 
-  getAllGroupedByChannel: (period: Period, params?: DateRangeParams) =>
-    api.get<{ metrics: ChannelMetricGrouped[] }>(
-      `/channels/metrics/grouped/${period}`,
-      { params }
-    ),
+  getChannelSnapshots: (params: { endDate: string; theme?: string; provider_id?: string }) =>
+    api.get<{ snapshots: ChannelSnapshot[] }>('/channels/metrics/snapshots', { params }),
+
+  getSeries: (period: Period, params: DateRangeParams & { group_by: MetricsSeriesGroup; ids?: string }) =>
+    api.get<{ metrics: MetricsSeriesPoint[] }>(`/channels/metrics/series/${period}`, { params }),
+
+  getChannelRanking: (period: Period, params: DateRangeParams & { provider_id?: string }) =>
+    api.get<ChannelRanking>(`/channels/metrics/ranking/${period}`, { params }),
 
   getThemeAverage: (theme: string, period: Period, params?: DateRangeParams) =>
     api.get<{ metrics: AverageMetric[] }>(

@@ -6,7 +6,7 @@ const SOURCES: Record<MetricsPeriod, { table: string; timeColumn: string; granul
   weekly: { table: 'metrics_weekly', timeColumn: 'bucket', granularity: 'week', aggregated: true },
 }
 
-const METRIC_COLUMNS = ['score', 'response_time', 'fcp', 'si', 'lcp', 'tbt', 'cls', 'seo'] as const
+export const METRIC_COLUMNS = ['score', 'response_time', 'fcp', 'si', 'lcp', 'tbt', 'cls', 'seo'] as const
 
 /**
  * Where each period reads from (raw metrics or a continuous aggregate) and the SQL that

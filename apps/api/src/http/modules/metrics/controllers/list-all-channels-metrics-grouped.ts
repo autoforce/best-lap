@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { TypeormMetricsRepository } from "@best-lap/infra";
-import { GetAllChannelsMetricsGroupedUseCase } from "@best-lap/core";
+import { GetAllChannelsMetricsGroupedUseCase, TooManyMetricsRows } from "@best-lap/core";
 import { querySchema, requestParamsSchema } from "../utils/list-all-route-schemas";
 
 export async function listAllChannelsMetricsGrouped(request: FastifyRequest, reply: FastifyReply) {
@@ -24,6 +24,10 @@ export async function listAllChannelsMetricsGrouped(request: FastifyRequest, rep
       metrics: metricsGroupedData
     })
   } catch (error) {
+    if (error instanceof TooManyMetricsRows) {
+      return reply.code(400).send({ error: 'Bad Request', message: error.message })
+    }
+
     console.error(error);
 
     return reply.code(500).send({ error: 'Internal Server Error.' })
