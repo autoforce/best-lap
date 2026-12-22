@@ -22,11 +22,12 @@ import { PeriodSelector } from '@/components/metrics/period-selector'
 import { MetricTrendChart, CHART_COLORS, type TrendSeries } from '@/components/metrics/metric-trend-chart'
 import { useChannels } from '@/hooks/use-channels'
 import { useProviders } from '@/hooks/use-providers'
-import { useAllChannelsMetricsGrouped } from '@/hooks/use-metrics'
+import { useMetricsSeries } from '@/hooks/use-metrics'
 import { usePeriodSearch, useSearchState } from '@/hooks/use-search-state'
-import { aggregateByGroup } from '@/lib/aggregate'
+import { seriesByGroup } from '@/lib/aggregate'
 import { METRICS, isBetter, summarize, type MetricKey } from '@/lib/metrics'
 import { describePeriod } from '@/lib/period'
+import type { MetricsSeriesGroup } from '@/types/api'
 
 const MAX_ITEMS = 6
 const COMPARE_METRICS: MetricKey[] = ['score', 'lcp', 'cls', 'tbt', 'fcp', 'response_time', 'seo']
@@ -37,6 +38,12 @@ const DIMENSION_LABELS: Record<Dimension, { label: string; singular: string; plu
   sites: { label: 'Sites', singular: 'canal', plural: 'canais' },
   temas: { label: 'Temas', singular: 'tema', plural: 'temas' },
   provedores: { label: 'Provedores', singular: 'provedor', plural: 'provedores' },
+}
+
+const SERIES_GROUP: Record<Dimension, MetricsSeriesGroup> = {
+  sites: 'channel',
+  temas: 'theme',
+  provedores: 'provider',
 }
 
 /** One tool to compare sites, themes or providers over the same period */
@@ -57,7 +64,10 @@ export function ComparePage() {
 
   const { data: channels = [], isLoading: isLoadingChannels } = useChannels()
   const { data: providers = [] } = useProviders()
-  const grouped = useAllChannelsMetricsGrouped(period, selectedIds.length > 0)
+  const hasSelection = selectedIds.length > 0
+  const selected = useMetricsSeries(SERIES_GROUP[dimension], period, { ids: selectedIds, enabled: hasSelection })
+  const reference = useMetricsSeries('all', period, { enabled: hasSelection && showPortfolio })
+  const isLoadingSeries = selected.isLoading || reference.isLoading
 
   const setIds = (ids: string[]) => setSearch({ ids: ids.length ? ids.join(',') : undefined })
   const labels = DIMENSION_LABELS[dimension]
@@ -79,14 +89,7 @@ export function ComparePage() {
   const nameOf = (id: string) => options.find((o) => o.id === id)?.name ?? (dimension === 'sites' ? 'Canal removido' : id)
 
   const items = useMemo(() => {
-    const rows = grouped.data?.current ?? []
-    const groupOf =
-      dimension === 'sites'
-        ? (channelId: string) => channelId
-        : dimension === 'temas'
-          ? (channelId: string) => channels.find((c) => c.id === channelId)?.theme
-          : (channelId: string) => channels.find((c) => c.id === channelId)?.provider_id ?? undefined
-    const series = aggregateByGroup(rows, groupOf)
+    const series = seriesByGroup(selected.data?.current ?? [])
 
     return selectedIds.map((id, index) => {
       const points = series.get(id) ?? []
@@ -101,14 +104,14 @@ export function ComparePage() {
     })
     // nameOf depends on options, already listed
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIds, grouped.data, dimension, channels, options])
+  }, [selectedIds, selected.data, dimension, channels, options])
 
   // Reference line: every active channel together, each weighing the same
   const portfolio = useMemo(() => {
     if (!showPortfolio) return null
-    const series = aggregateByGroup(grouped.data?.current ?? [], () => 'portfolio').get('portfolio') ?? []
+    const series = reference.data?.current ?? []
     return { points: series, summary: summarize(series) }
-  }, [showPortfolio, grouped.data])
+  }, [showPortfolio, reference.data])
 
   const bestId = useMemo(() => {
     let best: { id: string; value: number } | null = null
@@ -263,7 +266,7 @@ export function ComparePage() {
                 />
               </CardHeader>
               <CardContent>
-                {grouped.isLoading ? (
+                {isLoadingSeries ? (
                   <div className="h-[360px] animate-pulse rounded-md bg-muted" />
                 ) : (
                   <MetricTrendChart metric={metricKey} granularity={period.granularity} height={360} showLegend series={chartSeries} />
@@ -281,14 +284,14 @@ export function ComparePage() {
                   active={item.active}
                   summary={item.summary}
                   color={item.color}
-                  isLoading={grouped.isLoading}
+                  isLoading={isLoadingSeries}
                   isBest={item.channelId === bestId}
                   bestLabel={METRICS[metricKey].shortLabel}
                 />
               ))}
             </div>
 
-            <ComparisonTable data={tableData} isLoading={grouped.isLoading} />
+            <ComparisonTable data={tableData} isLoading={isLoadingSeries} />
           </>
         )}
       </div>

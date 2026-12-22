@@ -50,10 +50,9 @@ import { MetricTrendChart } from '@/components/metrics/metric-trend-chart'
 import { RatingBadge } from '@/components/metrics/rating-badge'
 import { useChannels } from '@/hooks/use-channels'
 import { useDeleteProvider, useProvider } from '@/hooks/use-providers'
-import { useAllChannelsMetricsGrouped, useProviderMetrics } from '@/hooks/use-metrics'
+import { useChannelSnapshots, useProviderMetrics } from '@/hooks/use-metrics'
 import { usePeriodSearch, useSearchState } from '@/hooks/use-search-state'
 import { useToast } from '@/hooks/use-toast'
-import { buildChannelSnapshots } from '@/lib/channel-performance'
 import { downloadCsv } from '@/lib/csv'
 import { METRICS, formatMetric, rateMetric, summarize, type MetricKey } from '@/lib/metrics'
 import { describePeriod, previousPeriodLabel } from '@/lib/period'
@@ -63,8 +62,6 @@ import type { Channel } from '@/types/api'
 const TABS = ['overview', 'channels', 'themes', 'fix'] as const
 type Tab = (typeof TABS)[number]
 const CHART_METRICS: MetricKey[] = ['score', 'lcp', 'cls', 'tbt', 'response_time', 'seo']
-// Daily rows of the last 30 days feed the per-channel score, trend and change
-const LIST_PERIOD = { range: '30d', granularity: 'daily' } as const
 
 type ProviderSearch = {
   tab?: string
@@ -100,14 +97,13 @@ export function ProviderDetailsPage() {
   const { data: provider, isLoading, isError } = useProvider(providerId)
   const { data: allChannels = [], isLoading: isLoadingChannels } = useChannels()
   const metrics = useProviderMetrics(providerId, period)
-  const grouped = useAllChannelsMetricsGrouped(LIST_PERIOD)
+  const snapshots = useChannelSnapshots({ providerId })
   const deleteProvider = useDeleteProvider()
 
   const channels = useMemo(() => allChannels.filter((c) => c.provider_id === providerId), [allChannels, providerId])
-  const snapshots = useMemo(() => buildChannelSnapshots(grouped.data?.all ?? []), [grouped.data])
   const rows: ChannelRow[] = useMemo(
-    () => channels.map((c) => ({ ...c, performance: snapshots.get(c.id) })),
-    [channels, snapshots]
+    () => channels.map((c) => ({ ...c, performance: snapshots.data?.get(c.id) })),
+    [channels, snapshots.data]
   )
 
   const current = useMemo(() => summarize(metrics.data?.current ?? []), [metrics.data])
@@ -403,7 +399,7 @@ export function ProviderDetailsPage() {
                 onSortingChange={(next) =>
                   setSearch({ sort: next[0] ? `${next[0].desc ? '-' : ''}${next[0].id}` : undefined })
                 }
-                isLoadingMetrics={grouped.isLoading}
+                isLoadingMetrics={snapshots.isLoading}
               />
             )}
           </TabsContent>

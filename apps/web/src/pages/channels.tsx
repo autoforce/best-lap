@@ -14,9 +14,8 @@ import { BulkActionsToolbar } from '@/components/channels/bulk-actions-toolbar'
 import { CopyLinkButton } from '@/components/layout/copy-link-button'
 import { useChannels } from '@/hooks/use-channels'
 import { useProviders } from '@/hooks/use-providers'
-import { useAllChannelsMetricsGrouped } from '@/hooks/use-metrics'
+import { useChannelSnapshots } from '@/hooks/use-metrics'
 import { useSearchState } from '@/hooks/use-search-state'
-import { buildChannelSnapshots } from '@/lib/channel-performance'
 import { downloadCsv } from '@/lib/csv'
 import type { Channel } from '@/types/api'
 
@@ -28,9 +27,6 @@ type ChannelsSearch = {
   provider?: string
   sort?: string
 }
-
-// Daily rows of the last 30 days feed the score, trend and change columns
-const LIST_PERIOD = { range: '30d', granularity: 'daily' } as const
 
 function parseSort(sort: string | undefined): SortingState {
   if (!sort) return []
@@ -61,9 +57,7 @@ export function ChannelsPage() {
 
   const { data, isLoading, isError } = useChannels()
   const { data: providers = [] } = useProviders()
-  const grouped = useAllChannelsMetricsGrouped(LIST_PERIOD)
-
-  const snapshots = useMemo(() => buildChannelSnapshots(grouped.data?.all ?? []), [grouped.data])
+  const snapshots = useChannelSnapshots()
 
   const availableThemes = useMemo(() => {
     if (!data) return []
@@ -91,8 +85,8 @@ export function ChannelsPage() {
         }
         return true
       })
-      .map((channel) => ({ ...channel, performance: snapshots.get(channel.id) }))
-  }, [data, filters.search, filters.theme, filters.status, filters.isReference, filters.provider, snapshots])
+      .map((channel) => ({ ...channel, performance: snapshots.data?.get(channel.id) }))
+  }, [data, filters.search, filters.theme, filters.status, filters.isReference, filters.provider, snapshots.data])
 
   // A bulk action must only touch channels the user can see
   const filtersKey = `${filters.search}|${filters.theme}|${filters.status}|${filters.isReference}|${filters.provider}`
@@ -222,7 +216,7 @@ export function ChannelsPage() {
                 onSelectionChange={setSelectedIds}
                 sorting={sorting}
                 onSortingChange={(next) => setSearch({ sort: serializeSort(next) })}
-                isLoadingMetrics={grouped.isLoading}
+                isLoadingMetrics={snapshots.isLoading}
               />
             )}
           </>

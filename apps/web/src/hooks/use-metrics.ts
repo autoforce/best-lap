@@ -1,12 +1,14 @@
+import { format } from 'date-fns'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { insightsApi, metricsApi } from '@/lib/api/endpoints'
-import type { AverageMetric, ChannelMetricGrouped, PageMetricGrouped } from '@/types/api'
+import type { AverageMetric, MetricsSeriesGroup, MetricsSeriesPoint, PageMetricGrouped } from '@/types/api'
 import { toast } from '@/hooks/use-toast'
 import {
   periodQuery,
   splitByPeriod,
   type PeriodSelection,
 } from '@/lib/period'
+import { indexChannelSnapshots } from '@/lib/channel-performance'
 import { COLLECTION_STATUS_QUERY_KEY } from '@/hooks/use-collection-status'
 
 export const METRICS_QUERY_KEY = 'metrics'
@@ -122,31 +124,53 @@ export function providerMetricsQuery(providerId: string, selection: PeriodSelect
   }
 }
 
-// One request returns every active channel's home page metrics, grouped by channel and period
-export function useAllChannelsMetricsGrouped(selection: PeriodSelection, enabled = true) {
-  return usePeriodMetrics<ChannelMetricGrouped>(
-    ['all-channels-grouped'],
+/**
+ * One series per theme, provider or channel (or a single one for the whole portfolio), averaged by the
+ * API over the home page of the active channels. Channels need `ids`: there are thousands of them.
+ */
+export function useMetricsSeries(
+  groupBy: MetricsSeriesGroup,
+  selection: PeriodSelection,
+  { ids, enabled = true }: { ids?: string[]; enabled?: boolean } = {}
+) {
+  const idsParam = ids?.length ? [...ids].sort().join(',') : undefined
+  return usePeriodMetrics<MetricsSeriesPoint>(
+    ['series', groupBy, idsParam ?? 'all'],
     selection,
     async (params) => {
-      const { data } = await metricsApi.getAllGroupedByChannel(selection.granularity, params)
+      const { data } = await metricsApi.getSeries(selection.granularity, { ...params, group_by: groupBy, ids: idsParam })
       return data.metrics || []
     },
     enabled
   )
 }
 
-/** Groups the flat grouped-endpoint rows by channel, keeping period order */
-export function groupByChannel(rows: ChannelMetricGrouped[]): Map<string, ChannelMetricGrouped[]> {
-  const map = new Map<string, ChannelMetricGrouped[]>()
-  for (const row of rows) {
-    const list = map.get(row.channel_id)
-    if (list) list.push(row)
-    else map.set(row.channel_id, [row])
-  }
-  for (const list of map.values()) {
-    list.sort((a, b) => a.period_start.localeCompare(b.period_start))
-  }
-  return map
+/** Score, trend and change of each active channel, for lists */
+export function useChannelSnapshots(filter: { theme?: string; providerId?: string } = {}) {
+  const endDate = format(new Date(), 'yyyy-MM-dd')
+  return useQuery({
+    queryKey: [METRICS_QUERY_KEY, 'snapshots', filter.theme ?? 'all', filter.providerId ?? 'all', endDate],
+    queryFn: async () => {
+      const { data } = await metricsApi.getChannelSnapshots({
+        endDate,
+        theme: filter.theme,
+        provider_id: filter.providerId,
+      })
+      return data.snapshots || []
+    },
+    select: indexChannelSnapshots,
+  })
+}
+
+/** Best and worst channels of the selected range */
+export function useChannelRanking(selection: PeriodSelection, providerId: string | undefined, enabled = true) {
+  const params = periodQuery(selection)
+  return useQuery({
+    queryKey: [METRICS_QUERY_KEY, 'ranking', providerId ?? 'all', selection.granularity, params.startDate, params.endDate],
+    queryFn: async () =>
+      (await metricsApi.getChannelRanking(selection.granularity, { ...params, provider_id: providerId })).data,
+    enabled,
+  })
 }
 
 // Collection triggers: instead of guessing when jobs finish, refresh the queue status;

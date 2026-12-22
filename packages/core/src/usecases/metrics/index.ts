@@ -4,3 +4,6 @@ export * from './get-page-metrics-use-case';
 export * from './get-all-channels-metrics-grouped-use-case';
 export * from './get-recent-collections-use-case';
 export * from './metrics-sql';
+export * from './get-channel-snapshots-use-case';
+export * from './get-metrics-series-use-case';
+export * from './get-channel-ranking-use-case';

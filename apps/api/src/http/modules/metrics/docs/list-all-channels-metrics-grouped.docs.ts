@@ -4,7 +4,7 @@ import { dateSchema } from './utils/date-schema';
 
 export const listAllChannelsMetricsGroupedDocs = {
   schema: {
-    description: 'List average metrics grouped by channel over a specified period',
+    description: 'List average metrics grouped by channel over a specified period. Limited to 20,000 rows; prefer /snapshots, /series or /ranking',
     tags: ['metrics'],
     params: z.object({
       period: z.enum(['hourly', 'daily', 'weekly']).describe('Must be a valid period')
@@ -29,6 +29,10 @@ export const listAllChannelsMetricsGroupedDocs = {
           avg_cls: z.number().optional(),
           avg_seo: z.number().optional(),
         }))
+      }),
+      400: z.object({
+        error: z.string(),
+        message: z.string()
       }),
       404: z.object({
         message: z.string()

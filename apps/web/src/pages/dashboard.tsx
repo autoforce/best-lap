@@ -5,8 +5,8 @@ import { TopBottomPerformersCard } from '@/components/dashboard/top-bottom-perfo
 import { useChannels } from '@/hooks/use-channels'
 import { useProviders } from '@/hooks/use-providers'
 import {
-  useAllChannelsMetricsGrouped,
   useAllMetrics,
+  useChannelRanking,
   useProviderMetrics,
   useTriggerCollectionAll,
 } from '@/hooks/use-metrics'
@@ -56,7 +56,7 @@ export function DashboardPage() {
   const allMetrics = useAllMetrics(period, providerId === 'all')
   const providerMetrics = useProviderMetrics(providerId !== 'all' ? providerId : undefined, period)
   const metrics = providerId === 'all' ? allMetrics : providerMetrics
-  const grouped = useAllChannelsMetricsGrouped(period)
+  const ranking = useChannelRanking(period, providerId === 'all' ? undefined : providerId, !isLoadingProviders)
 
   // Same universe as the API: a channel belongs to a provider only when it is linked to it
   const filteredChannels = useMemo(
@@ -64,7 +64,6 @@ export function DashboardPage() {
     [channels, providerId]
   )
   const activeChannels = filteredChannels.filter((c) => c.active)
-  const channelIds = useMemo(() => new Set(filteredChannels.map((c) => c.id)), [filteredChannels])
 
   const current = useMemo(() => summarize(metrics.data?.current ?? []), [metrics.data])
   const previous = useMemo(() => summarize(metrics.data?.previous ?? []), [metrics.data])
@@ -188,10 +187,9 @@ export function DashboardPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <ThemeDistributionCard channels={filteredChannels} isLoading={isLoadingChannels} />
           <TopBottomPerformersCard
-            rows={grouped.data?.current ?? []}
-            channelIds={providerId === 'all' ? undefined : channelIds}
+            ranking={ranking.data}
             periodLabel={rangeLabel(period)}
-            isLoading={grouped.isLoading || isLoadingChannels}
+            isLoading={ranking.isLoading || isLoadingProviders}
           />
         </div>
 

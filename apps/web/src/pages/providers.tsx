@@ -24,9 +24,9 @@ import { RatingBadge } from '@/components/metrics/rating-badge'
 import { DeltaBadge } from '@/components/metrics/delta-badge'
 import { useProviders } from '@/hooks/use-providers'
 import { useChannels } from '@/hooks/use-channels'
-import { useAllChannelsMetricsGrouped } from '@/hooks/use-metrics'
+import { useMetricsSeries } from '@/hooks/use-metrics'
 import { usePeriodSearch, useSearchState } from '@/hooks/use-search-state'
-import { aggregateByGroup } from '@/lib/aggregate'
+import { seriesByGroup } from '@/lib/aggregate'
 import { METRICS, computeDelta, formatMetric, isBetter, rateMetric, summarize, type MetricKey } from '@/lib/metrics'
 import { describePeriod, previousPeriodLabel } from '@/lib/period'
 import type { Provider } from '@/types/api'
@@ -45,17 +45,11 @@ export function ProvidersPage() {
 
   const { data: providers = [], isLoading, isError } = useProviders()
   const { data: channels = [] } = useChannels()
-  // One request for every channel, aggregated by provider here, instead of one request per provider
-  const grouped = useAllChannelsMetricsGrouped(period)
-
-  const providerOf = useMemo(() => {
-    const map = new Map(channels.map((c) => [c.id, c.provider_id]))
-    return (channelId: string) => map.get(channelId) ?? undefined
-  }, [channels])
+  const grouped = useMetricsSeries('provider', period)
 
   const rows = useMemo(() => {
-    const current = aggregateByGroup(grouped.data?.current ?? [], providerOf)
-    const previous = aggregateByGroup(grouped.data?.previous ?? [], providerOf)
+    const current = seriesByGroup(grouped.data?.current ?? [])
+    const previous = seriesByGroup(grouped.data?.previous ?? [])
     return providers.map((provider) => ({
       provider,
       activeChannels: channels.filter((c) => c.provider_id === provider.id && c.active).length,
@@ -63,7 +57,7 @@ export function ProvidersPage() {
       summary: summarize(current.get(provider.id) ?? []),
       previous: summarize(previous.get(provider.id) ?? []),
     }))
-  }, [grouped.data, providerOf, providers, channels])
+  }, [grouped.data, providers, channels])
 
   // Default comparison: every provider with active channels
   const compared = useMemo(() => {

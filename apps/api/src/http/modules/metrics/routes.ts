@@ -11,7 +11,10 @@ import {
   triggerCollectionChannel,
   triggerCollectionPage,
   getCollectionStatus,
-  listRecentCollections
+  listRecentCollections,
+  listChannelSnapshots,
+  listMetricsSeries,
+  getChannelRanking
 } from "./controllers"
 import {
   listAverageChannelsMetricsByThemeDocs,
@@ -24,7 +27,10 @@ import {
   triggerCollectionChannelDocs,
   triggerCollectionPageDocs,
   getCollectionStatusDocs,
-  listRecentCollectionsDocs
+  listRecentCollectionsDocs,
+  listChannelSnapshotsDocs,
+  listMetricsSeriesDocs,
+  getChannelRankingDocs
 } from "./docs"
 
 export async function metricsRoutes(server: FastifyInstance) {
@@ -54,6 +60,30 @@ export async function metricsRoutes(server: FastifyInstance) {
     )
 
   // GET routes
+  server
+    .withTypeProvider<ZodTypeProvider>()
+    .get(
+      '/snapshots',
+      listChannelSnapshotsDocs,
+      listChannelSnapshots
+    )
+
+  server
+    .withTypeProvider<ZodTypeProvider>()
+    .get(
+      '/series/:period',
+      listMetricsSeriesDocs,
+      listMetricsSeries
+    )
+
+  server
+    .withTypeProvider<ZodTypeProvider>()
+    .get(
+      '/ranking/:period',
+      getChannelRankingDocs,
+      getChannelRanking
+    )
+
   server
     .withTypeProvider<ZodTypeProvider>()
     .get(

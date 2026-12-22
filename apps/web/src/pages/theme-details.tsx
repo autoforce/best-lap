@@ -24,14 +24,12 @@ import { Sparkline } from '@/components/metrics/sparkline'
 import { CommonOpportunitiesCard } from '@/components/insights/common-opportunities-card'
 import { GroupDiagnosisSection } from '@/components/insights/group-diagnosis'
 import { useChannelsByTheme } from '@/hooks/use-channels'
-import { useAllChannelsMetricsGrouped, useThemeMetrics } from '@/hooks/use-metrics'
+import { useChannelSnapshots, useThemeMetrics } from '@/hooks/use-metrics'
 import { usePeriodSearch, useSearchState } from '@/hooks/use-search-state'
-import { buildChannelSnapshots } from '@/lib/channel-performance'
 import { METRICS, formatMetric, rateMetric, summarize, type MetricKey } from '@/lib/metrics'
 import { describePeriod, previousPeriodLabel } from '@/lib/period'
 
 const CHART_METRICS: MetricKey[] = ['score', 'lcp', 'cls', 'tbt', 'response_time', 'seo']
-const LIST_PERIOD = { range: '30d', granularity: 'daily' } as const
 
 function safeDecode(value: string) {
   try {
@@ -52,24 +50,23 @@ export function ThemeDetailsPage() {
 
   const { data: channelsData, isLoading: isLoadingChannels, error: channelsError } = useChannelsByTheme(theme)
   const metrics = useThemeMetrics(theme, period)
-  const grouped = useAllChannelsMetricsGrouped(LIST_PERIOD)
+  const snapshots = useChannelSnapshots({ theme })
 
   const channels = Array.isArray(channelsData) ? channelsData : []
   const current = useMemo(() => summarize(metrics.data?.current ?? []), [metrics.data])
   const previous = useMemo(() => summarize(metrics.data?.previous ?? []), [metrics.data])
-  const snapshots = useMemo(() => buildChannelSnapshots(grouped.data?.all ?? []), [grouped.data])
 
   // Worst score first, so the channels that pull the theme down are at the top
   const sortedChannels = useMemo(
     () =>
       [...channels].sort((a, b) => {
-        const sa = snapshots.get(a.id)?.score ?? null
-        const sb = snapshots.get(b.id)?.score ?? null
+        const sa = snapshots.data?.get(a.id)?.score ?? null
+        const sb = snapshots.data?.get(b.id)?.score ?? null
         if (sa === null) return 1
         if (sb === null) return -1
         return sa - sb
       }),
-    [channels, snapshots]
+    [channels, snapshots.data]
   )
 
   const activeChannels = channels.filter((c) => c.active).length
@@ -197,7 +194,7 @@ export function ThemeDetailsPage() {
                       </TableHeader>
                       <TableBody>
                         {sortedChannels.map((channel) => {
-                          const snapshot = snapshots.get(channel.id)
+                          const snapshot = snapshots.data?.get(channel.id)
                           return (
                             <TableRow key={channel.id}>
                               <TableCell>
